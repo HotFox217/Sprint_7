@@ -12,44 +12,30 @@ def api():
 
 
 @pytest.fixture
-def create_courier(api):
-    created = []
+def couriers_to_delete(api):
+    couriers = []
+    yield couriers
 
-    def create(data):
-        response = api.create_courier(data)
-        if response.status_code == 201:
-            created.append(login_data(data))
-        return response
-
-    yield create
-
-    for credentials in created:
-        response = api.login(credentials)
+    for courier in couriers:
+        response = api.login(login_data(courier))
         response.raise_for_status()
         courier_id = response.json()["id"]
         api.delete_courier(courier_id).raise_for_status()
 
 
 @pytest.fixture
-def registered_courier(create_courier):
+def registered_courier(api, couriers_to_delete):
     courier = generate_courier()
-    create_courier(courier).raise_for_status()
+    api.create_courier(courier).raise_for_status()
+    couriers_to_delete.append(courier)
     return courier
 
 
 @pytest.fixture
-def create_order(api):
+def orders_to_cancel(api):
     tracks = []
-
-    def create(data):
-        response = api.create_order(data)
-        if response.status_code == 201:
-            track = response.json().get("track")
-            if type(track) is int:
-                tracks.append(track)
-        return response
-
-    yield create
+    yield tracks
 
     for track in tracks:
-        api.cancel_order(track).raise_for_status()
+        if type(track) is int:
+            api.cancel_order(track).raise_for_status()

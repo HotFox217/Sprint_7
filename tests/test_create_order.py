@@ -8,8 +8,12 @@ from data import COLOR_IDS, ORDER_COLORS, generate_order
 class TestCreateOrder:
     @pytest.mark.parametrize("colors", ORDER_COLORS, ids=COLOR_IDS)
     @allure.title("Создание заказа возвращает трек-номер ({param_id})")
-    def test_create_order_with_color_options_returns_track(self, create_order, colors):
+    def test_create_order_with_color_options_returns_track(self, api, orders_to_cancel, colors):
         order = generate_order(colors)
-        response = create_order(order)
+        response = api.create_order(order)
+        track = response.json().get("track")
 
-        assert response.status_code == 201 and type(response.json().get("track")) is int
+        if response.status_code == 201:
+            orders_to_cancel.append(track)
+
+        assert response.status_code == 201 and type(track) is int
